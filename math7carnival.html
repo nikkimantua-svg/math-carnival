@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMS Math 7 Carnival</title>
+    <link href="https://fonts.googleapis.com/css2?family=Chango&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --carnival-red: #c41e3a;
+            --carnival-gold: #f1c40f;
+            --bg-dark: #111;
+            --panel-bg: #222;
+            --accent: #FF00FF;
+            --win: #00FF00;
+            --loss: #FF0000;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-dark);
+            color: white;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        header {
+            width: 100%;
+            background: #000;
+            padding: 20px 0;
+            text-align: center;
+            border-bottom: 4px solid var(--carnival-red);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .main-title {
+            font-family: 'Chango', cursive;
+            color: var(--carnival-gold);
+            margin: 0;
+            font-size: 2rem;
+            text-shadow: 2px 2px var(--carnival-red);
+        }
+
+        .global-balance {
+            font-size: 1.8rem;
+            color: var(--win);
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .tab-bar {
+            display: flex;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .tab-btn {
+            padding: 12px 25px;
+            border: none;
+            background: #333;
+            color: #aaa;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 50px;
+            transition: 0.3s;
+        }
+
+        .tab-btn.active {
+            background: var(--carnival-red);
+            color: white;
+            box-shadow: 0 0 15px var(--carnival-red);
+        }
+
+        .game-view {
+            display: none;
+            width: 90%;
+            max-width: 500px;
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 20px;
+            border: 3px solid #444;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .game-view.active { display: block; }
+
+        .msg { margin-top: 20px; font-weight: bold; min-height: 1.5em; font-size: 1.1rem; }
+        .bet-row { margin: 20px 0; }
+        
+        input[type="number"] {
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid #555;
+            background: #000;
+            color: #fff;
+            width: 80px;
+            text-align: center;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .action-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .reset-container { margin-bottom: 40px; }
+        .reset-btn { background: none; border: 1px solid #555; color: #777; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 0.8rem; }
+
+        /* Spinner Styles */
+        .wheel-assembly { position: relative; width: 250px; height: 250px; margin: 0 auto 20px; }
+        .wheel { width: 100%; height: 100%; border-radius: 50%; border: 8px solid #333; position: relative; transition: transform 5s cubic-bezier(0.1, 0, 0.1, 1); overflow: hidden; }
+        .wheel-number { position: absolute; width: 100%; height: 100%; text-align: center; font-weight: bold; font-size: 1.5rem; padding-top: 10px; transform-origin: 50% 50%; text-shadow: 1px 1px 2px #000; }
+        .pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 30px solid white; z-index: 10; width: 0; height: 0;}
+        
+        /* Coin Toss Styles */
+        .coin-wrapper { perspective: 1000px; width: 120px; height: 120px; margin: 0 auto 20px; }
+        #coin { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 2s cubic-bezier(0.1, 0, 0.2, 1); }
+        .side { position: absolute; width: 100%; height: 100%; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; backface-visibility: hidden; border: 8px solid; box-sizing: border-box;}
+        .heads { background: white; color: black; border-color: #aaa; }
+        .tails { background: black; color: white; border-color: #444; transform: rotateY(180deg); }
+
+        /* Color Game Styles */
+        #cube { width: 80px; height: 80px; margin: 0 auto 20px; border-radius: 10px; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; background: #444; transition: 0.1s; font-size: 0.8rem; }
+        
+        .choice-btn { border: 2px solid transparent; border-radius: 8px; cursor: pointer; height: 45px; font-weight: bold; opacity: 0.7; }
+        .choice-btn.selected { opacity: 1; border-color: white; transform: scale(1.05); box-shadow: 0 0 10px var(--accent); }
+        .grid-8 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 15px; }
+        .grid-6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 15px; }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <h1 class="main-title">🎪 AMS Math 7 Carnival 🎪</h1>
+    <div class="global-balance">BALANCE: $<span id="balance-val">500</span></div>
+</header>
+
+<div class="tab-bar">
+    <button class="tab-btn active" onclick="showGame('game-spinner', this)">WHEEL</button>
+    <button class="tab-btn" onclick="showGame('game-coin', this)">COIN</button>
+    <button class="tab-btn" onclick="showGame('game-color', this)">COLORS</button>
+</div>
+
+<div id="game-spinner" class="game-view active">
+    <div class="wheel-assembly">
+        <div class="pointer"></div>
+        <div id="wheel" class="wheel"></div>
+    </div>
+    <div class="grid-8" id="spinner-grid"></div>
+    <div class="bet-row">Bet: $<input type="number" id="bet-spinner" value="10" min="1"></div>
+    <button id="btn-spinner" class="action-btn" style="background: var(--carnival-red); color:white;" onclick="playSpinner()">Spin Wheel</button>
+    <div id="msg-spinner" class="msg">Pick 1-8</div>
+</div>
+
+<div id="game-coin" class="game-view">
+    <div class="coin-wrapper">
+        <div id="coin">
+            <div class="side heads">HEADS</div>
+            <div class="side tails">TAILS</div>
+        </div>
+    </div>
+    <div class="grid-8">
+        <button class="choice-btn" style="background:white; color:black;" onclick="selectChoice('coin', 'Heads', this)">HEADS</button>
+        <button class="choice-btn" style="background:black; color:white;" onclick="selectChoice('coin', 'Tails', this)">TAILS</button>
+    </div>
+    <div class="bet-row">Bet: $<input type="number" id="bet-coin" value="10" min="1"></div>
+    <button id="btn-coin" class="action-btn" style="background: #444; color:white;" onclick="playCoin()">Toss Coin</button>
+    <div id="msg-coin" class="msg">Pick a side</div>
+</div>
+
+<div id="game-color" class="game-view">
+    <div id="cube">?</div>
+    <div class="grid-6" id="color-grid"></div>
+    <div class="bet-row">Bet: $<input type="number" id="bet-color" value="10" min="1"></div>
+    <button id="btn-color" class="action-btn" style="background: #e91e63; color:white;" onclick="playColor()">Roll Cube</button>
+    <div id="msg-color" class="msg">Pick a color</div>
+</div>
+
+<div class="reset-container">
+    <button class="reset-btn" onclick="resetGame()">Reset Game / Add Money</button>
+</div>
+
+<script>
+    let globalBalance = 500;
+    let selectedSpinner = null, selectedCoin = null, selectedColor = null;
+    let wheelRotation = 0, coinRotation = 0, isPlaying = false;
+
+    const colors = [
+        { name: "Red", hex: "#ff4d4d" }, { name: "Blue", hex: "#4d94ff" },
+        { name: "Yellow", hex: "#ffff4d" }, { name: "White", hex: "#ffffff" },
+        { name: "Green", hex: "#4dff88" }, { name: "Pink", hex: "#ff4dff" }
+    ];
+    const wheelColors = ["#e74c3c", "#3498db", "#f1c40f", "#2ecc71", "#9b59b6", "#e67e22", "#e84393", "#1abc9c"];
+
+    function init() {
+        updateBalance();
+        const sGrid = document.getElementById('spinner-grid');
+        for(let i=1; i<=8; i++){
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.style.background = '#333'; btn.style.color = 'white';
+            btn.innerText = i;
+            btn.onclick = () => selectChoice('spinner', i, btn);
+            sGrid.appendChild(btn);
+        }
+        let grad = "conic-gradient(";
+        wheelColors.forEach((c, i) => {
+            grad += `${c} ${i*45}deg ${(i+1)*45}deg${i<7?',':''}`;
+            const label = document.createElement('div');
+            label.className = 'wheel-number';
+            label.innerText = i + 1;
+            label.style.transform = `rotate(${i * 45 + 22.5}deg)`;
+            document.getElementById('wheel').appendChild(label);
+        });
+        document.getElementById('wheel').style.background = grad + ")";
+        const cGrid = document.getElementById('color-grid');
+        colors.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'choice-btn';
+            btn.style.background = c.hex;
+            btn.style.color = (c.name==='White'||c.name==='Yellow')?'black':'white';
+            btn.innerText = c.name;
+            btn.onclick = () => selectChoice('color', c, btn);
+            cGrid.appendChild(btn);
+        });
+    }
+
+    // --- LOGIC FIXES ---
+
+    function playCoin() {
+        const bet = parseInt(document.getElementById('bet-coin').value);
+        if(!selectedCoin || bet > globalBalance || bet <= 0) return;
+
+        startLock(bet);
+        const result = Math.random() < 0.5 ? "Heads" : "Tails";
+        
+        // Fix: Force rotation to land exactly on 0 or 180 degrees
+        const spins = 10; 
+        const targetDeg = (result === "Heads") ? 0 : 180;
+        
+        // We add spins to current rotation then snap to the target degree
+        coinRotation += (spins * 360); 
+        // Ensure final rotation value ends in 0 or 180
+        coinRotation = Math.ceil(coinRotation / 360) * 360 + targetDeg;
+        
+        document.getElementById('coin').style.transform = `rotateY(${coinRotation}deg)`;
+
+        setTimeout(() => {
+            const win = result === selectedCoin;
+            const prize = win ? bet * 2 : 0;
+            endLock(win, prize, 'coin', `Result: ${result}`);
+        }, 2000);
+    }
+
+    // --- SHARED UTILS ---
+
+    function resetGame() {
+        const password = prompt("Enter Password:");
+        if (password === "math 7") {
+            globalBalance = 500;
+            updateBalance();
+            alert("Reset Successful!");
+        } else if (password !== null) alert("Wrong Password!");
+    }
+
+    function updateBalance() {
+        document.getElementById('balance-val').innerText = globalBalance;
+        document.querySelectorAll('.action-btn').forEach(b => b.disabled = (globalBalance <= 0 || isPlaying));
+    }
+
+    function showGame(id, btn) {
+        document.querySelectorAll('.game-view').forEach(v => v.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        btn.classList.add('active');
+    }
+
+    function selectChoice(type, val, btn) {
+        if(isPlaying) return;
+        btn.parentElement.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        if(type === 'spinner') selectedSpinner = val;
+        if(type === 'coin') selectedCoin = val;
+        if(type === 'color') selectedColor = val;
+    }
+
+    function playSpinner() {
+        const bet = parseInt(document.getElementById('bet-spinner').value);
+        if(!selectedSpinner || bet > globalBalance || bet <= 0) return;
+        startLock(bet);
+        const extra = 360 * 8;
+        const randomStop = Math.floor(Math.random() * 360);
+        wheelRotation += extra + randomStop;
+        document.getElementById('wheel').style.transform = `rotate(${wheelRotation}deg)`;
+        setTimeout(() => {
+            const angle = (360 - (wheelRotation % 360)) % 360;
+            const winNum = Math.floor(angle / 45) + 1;
+            const win = winNum === selectedSpinner;
+            endLock(win, win ? bet * 7 : 0, 'spinner', `Result: ${winNum}`);
+        }, 5000);
+    }
+
+    function playColor() {
+        const bet = parseInt(document.getElementById('bet-color').value);
+        if(!selectedColor || bet > globalBalance || bet <= 0) return;
+        startLock(bet);
+        let rolls = 0;
+        const cube = document.getElementById('cube');
+        const interval = setInterval(() => {
+            const r = colors[Math.floor(Math.random() * colors.length)];
+            cube.style.background = r.hex;
+            cube.innerText = r.name;
+            cube.style.color = (r.name==='White'||r.name==='Yellow')?'black':'white';
+            if(++rolls > 15) {
+                clearInterval(interval);
+                const res = colors[Math.floor(Math.random() * colors.length)];
+                cube.style.background = res.hex;
+                cube.innerText = res.name;
+                const win = res.name === selectedColor.name;
+                endLock(win, win ? bet * 6 : 0, 'color', `Result: ${res.name}`);
+            }
+        }, 100);
+    }
+
+    function startLock(bet) { isPlaying = true; globalBalance -= bet; updateBalance(); }
+    function endLock(win, prize, id, txt) {
+        globalBalance += prize;
+        const m = document.getElementById(`msg-${id}`);
+        m.innerText = win ? `🎉 WIN! ${txt}` : `💀 LOSE! ${txt}`;
+        m.style.color = win ? 'var(--win)' : 'var(--loss)';
+        isPlaying = false;
+        updateBalance();
+    }
+    init();
+</script>
+</body>
+</html>
